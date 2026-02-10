@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>석식 인원 카운터</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin-top: 40px;
+}
+
+input, button {
+    padding: 8px;
+    margin: 5px;
+}
+
+#result {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+#count {
+    margin-top: 10px;
+}
+
+/* 설정 아이콘 */
+.settings {
+    position: fixed;
+    top: 10px;
+    right: 20px;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+/* 설정 패널 */
+.panel {
+    display: none;
+    margin-top: 5px;
+    background: #f0f0f0;
+    padding: 10px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>석식 인원 등록</h1>
+
+<input type="text" id="studentId" placeholder="학번 입력">
+<button onclick="registerStudent()">등록</button>
+
+<div id="result"></div>
+<div id="count">현재 인원: 0 / 0</div>
+
+<!-- 설정 -->
+<div class="settings" onclick="toggleSettings()">
+⚙️
+<div class="panel" id="settingsPanel">
+    <input type="password" id="adminPw" placeholder="관리자 비밀번호"><br>
+    <input type="number" id="limitInput" placeholder="총 인원"><br>
+    <button onclick="setLimit(event)">총 인원 설정</button><br><br>
+    <input type="file" id="fileInput" accept=".csv">
+</div>
+</div>
+
+<script>
+/* ===== 설정 ===== */
+const ADMIN_PASSWORD = "1234";
+
+/* ===== 상태 값 ===== */
+let allowedStudents = new Set();
+let registeredStudents = new Set();
+let totalLimit = 0;
+
+/* ===== 설정 패널 토글 ===== */
+function toggleSettings() {
+    const panel = document.getElementById("settingsPanel");
+    panel.style.display = panel.style.display === "block" ? "none" : "block";
+}
+
+/* ===== CSV 업로드 ===== */
+document.getElementById("fileInput").addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        const lines = event.target.result.split("\n");
+        allowedStudents.clear();
+
+        lines.forEach(line => {
+            const id = line.trim();
+            if (id) allowedStudents.add(id);
+        });
+
+        alert("신청자 명단 업로드 완료");
+    };
+    reader.readAsText(file);
+});
+
+/* ===== 총 인원 설정 ===== */
+function setLimit(event) {
+    event.stopPropagation(); // 설정창 닫히는 거 방지
+
+    const pw = document.getElementById("adminPw").value;
+    const limit = parseInt(document.getElementById("limitInput").value);
+
+    if (pw !== ADMIN_PASSWORD) {
+        alert("비밀번호 오류");
+        return;
+    }
+
+    if (isNaN(limit) || limit <= 0) {
+        alert("유효한 인원 수를 입력하세요");
+        return;
+    }
+
+    totalLimit = limit;
+    updateCount();
+    alert("총 인원 설정 완료");
+}
+
+/* ===== 학생 등록 ===== */
+function registerStudent() {
+    const id = document.getElementById("studentId").value.trim();
+
+    if (!allowedStudents.has(id)) {
+        showResult("신청하지 않은 학번입니다");
+        return;
+    }
+
+    if (registeredStudents.has(id)) {
+        showResult("이미 등록된 학번입니다");
+        return;
+    }
+
+    if (registeredStudents.size >= totalLimit) {
+        showResult("인원 초과");
+        return;
+    }
+
+    registeredStudents.add(id);
+    showResult("등록 완료");
+    updateCount();
+}
+
+/* ===== UI ===== */
+function showResult(msg) {
+    document.getElementById("result").innerText = msg;
+}
+
+function updateCount() {
+    document.getElementById("count").innerText =
+        `현재 인원: ${registeredStudents.size} / ${totalLimit}`;
+}
+</script>
+
+</body>
+</html>
